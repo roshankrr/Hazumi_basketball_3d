@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>HAZUMI No.1 — Built for the Street</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Anton&family=Mrs+Saint+Delafield&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body class="is-locked">
+    <!-- Full-Screen Loader Overlay -->
+    <div id="loader-overlay" class="loader-overlay" role="dialog" aria-modal="true" aria-label="Loading HAZUMI No.1">
+      <div class="loader-card">
+        <p class="loader-sig" id="loader-sig"></p>
+        <h1 class="loader-title" id="loader-title"></h1>
+        <p class="loader-sub" id="loader-sub"></p>
+
+        <div class="loader-progress" aria-label="Asset loading progress">
+          <div class="loader-progress__track">
+            <div class="loader-progress__bar" id="loader-bar"></div>
+          </div>
+          <span class="loader-progress__pct" id="loader-pct">0%</span>
+        </div>
+
+        <div class="loader-actions">
+          <button class="btn btn--ink" id="enter-sound-btn" type="button" disabled></button>
+          <button class="btn btn--ghost" id="enter-quiet-btn" type="button" disabled></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stage 9: Fixed Parallax Background Layers (day / studio / night) -->
+    <div class="bg" id="bg-layers" aria-hidden="true">
+      <div class="bg__layer bg__layer--day is-active"></div>
+      <div class="bg__layer bg__layer--studio"></div>
+      <div class="bg__layer bg__layer--night">
+        <span class="night-moon"></span>
+        <span class="night-tower"></span>
+      </div>
+    </div>
+
+    <!-- Stage 9: 3D Floor Horizon Line -->
+    <div class="floor-line" id="floor-line" aria-hidden="true"></div>
+
+    <!-- Stage 9: Giant Ghost Word Behind Content -->
+    <div class="giant" id="giant" aria-hidden="true"></div>
+
+    <!-- Fixed 3D Canvas -->
+    <canvas id="scene" aria-hidden="true"></canvas>
+
+    <!-- WebGL Missing Fallback -->
+    <div id="webgl-fallback" class="webgl-fallback" hidden>
+      <div class="webgl-fallback__card">
+        <p class="signature">Hazumi</p>
+        <h1>HAZUMI No.1</h1>
+        <p>This experience needs WebGL to render the 3D street ball.</p>
+      </div>
+    </div>
+
+    <!-- Optional ?debug HUD -->
+    <aside id="debug-hud" class="debug-hud" hidden></aside>
+
+    <!-- RPM Badge (shown when > 25 RPM) -->
+    <div id="rpm-badge" class="rpm-badge" hidden>0 RPM</div>
+
+    <!-- Custom Cursor (pointer: fine only) -->
+    <div id="custom-cursor" class="custom-cursor" aria-hidden="true">
+      <span class="custom-cursor__dot"></span>
+      <span class="custom-cursor__verb" id="cursor-verb">Spin</span>
+    </div>
+
+    <!-- Fixed Chrome -->
+    <header class="site-header" id="site-header">
+      <a href="#chapter-hero" class="logo-pill" id="logo-pill">
+        <span class="brand__sig" id="chrome-brand-sig"></span>
+        <span class="brand__num" id="chrome-brand-num"></span>
+      </a>
+
+      <nav class="chrome-nav" id="chrome-nav" aria-label="Chapters"></nav>
+
+      <div class="header-meta">
+        <button class="chrome-btn" id="sound-toggle-btn" type="button"></button>
+        <button class="chrome-btn" id="bag-btn" type="button">
+          <span id="bag-label"></span> (<span id="bag-count">0</span>)
+        </button>
+      </div>
+    </header>
+
+    <!-- 3D Projected Callouts Layer (4 labels + inline SVG) -->
+    <div id="callout-layer" class="callout-layer" aria-hidden="true">
+      <svg id="callout-svg" class="callout-svg"></svg>
+    </div>
+
+    <!-- Scrollable Film Layer (vh + (cues-1)*vh*1.1 = 5472px @ 720px viewport) -->
+    <main id="scroll">
+      <!-- HERO + PRODUCT CARD -->
+      <section id="chapter-hero" class="chapter chapter--hero" data-act="0">
+        <div class="hero-grid">
+          <div class="hero-copy">
+            <p class="jp-stamp" id="hero-jp-stamp"></p>
+            <h1 class="display-title" id="hero-headline"></h1>
+            <div class="scroll-cue">
+              <span class="scroll-cue__line"></span>
+              <span id="hero-scroll-cue"></span>
+            </div>
+          </div>
+
+          <div class="product-card" id="hero-card">
+            <div class="product-card__pills">
+              <span class="pill pill--stock" id="card-stock-pill"></span>
+              <span class="pill" id="card-size-pill"></span>
+            </div>
+
+            <div class="product-card__head">
+              <div>
+                <h2 class="product-card__title" id="card-name"></h2>
+                <div class="product-card__colour" id="hero-color-label"></div>
+              </div>
+              <div class="product-card__rating" id="card-rating"></div>
+            </div>
+
+            <div class="product-card__dock" id="hero-card-slot" aria-label="3D basketball preview"></div>
+
+            <ul class="product-card__features" id="card-features"></ul>
+
+            <div class="product-card__swatches">
+              <div class="swatch-row" id="hero-swatches" role="group" aria-label="Colourway swatches"></div>
+            </div>
+
+            <div class="product-card__actions">
+              <button class="btn btn--ghost" id="see-built-btn" type="button"></button>
+              <button class="btn btn--cta" id="hero-add-btn" type="button"></button>
+            </div>
+
+            <p class="product-card__warranty" id="card-warranty"></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 01 SKIN -->
+      <section id="chapter-skin" class="chapter chapter--skin" data-act="1">
+        <div class="chapter-sticky chapter-sticky--left">
+          <div class="editorial-panel">
+            <p class="eyebrow" id="skin-num"></p>
+            <h2 class="section-title" id="skin-title"></h2>
+            <p class="body-copy" id="skin-body"></p>
+            <button class="btn btn--ghost skin-cta" id="skin-light-btn" type="button"></button>
+            <div class="chip-row" id="skin-chips"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 02 CONSTRUCTION -->
+      <section id="chapter-built" class="chapter chapter--built" data-act="2">
+        <div class="chapter-sticky chapter-sticky--top-left">
+          <div class="editorial-panel editorial-panel--compact">
+            <p class="eyebrow" id="built-num"></p>
+            <h2 class="section-title" id="built-title"></h2>
+            <p class="body-copy" id="built-body"></p>
+
+            <div class="explode-control">
+              <div class="explode-control__labels">
+                <span id="built-slider-left"></span>
+                <span id="built-slider-right"></span>
+              </div>
+              <input
+                type="range"
+                id="explode-slider"
+                min="0"
+                max="100"
+                value="100"
+                aria-label="Panel separation"
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 03 BOUNCE -->
+      <section id="chapter-bounce" class="chapter chapter--bounce" data-act="3">
+        <div class="bounce-bg-word" id="bounce-bg-word" aria-hidden="true">1.30</div>
+        <div class="chapter-sticky chapter-sticky--bounce">
+          <div class="bounce-hud">
+            <div class="bounce-hud__header">
+              <div>
+                <p class="eyebrow" id="bounce-num"></p>
+                <h2 class="section-title section-title--sm" id="bounce-title"></h2>
+                <p class="bounce-apex-line">
+                  <strong id="bounce-apex-val">1.30 m</strong>
+                  <span id="bounce-apex-sub"></span>
+                </p>
+                <div class="legal-band">
+                  <span id="bounce-band"></span>
+                  <div class="legal-band__track">
+                    <div class="legal-band__zone"></div>
+                    <div class="legal-band__marker" id="legal-band-marker"></div>
+                  </div>
+                </div>
+              </div>
+              <button class="btn btn--ink" id="btn-drop-ball" type="button"></button>
+            </div>
+            <div class="telemetry-bar">
+              <div><span id="tel-lbl-height"></span><strong id="tel-height">1.30 m</strong></div>
+              <div><span id="tel-lbl-vel"></span><strong id="tel-vel">0.00 m/s</strong></div>
+              <div><span id="tel-lbl-rest"></span><strong>0.85</strong></div>
+              <div><span id="tel-lbl-count"></span><strong id="tel-count">0</strong></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 04 COLOURWAYS -->
+      <section id="chapter-colours" class="chapter chapter--colours" data-act="4">
+        <div class="chapter-sticky chapter-sticky--left">
+          <div class="editorial-panel">
+            <p class="eyebrow" id="colours-num"></p>
+            <h2 class="section-title" id="colours-title"></h2>
+            <p class="body-copy" id="colours-body"></p>
+            <div class="ink-controls" id="colours-swatches"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 05 SPECS -->
+      <section id="chapter-specs" class="chapter chapter--specs" data-act="5">
+        <div class="chapter-sticky chapter-sticky--bottom">
+          <div class="specs-card">
+            <div class="specs-card__head">
+              <p class="eyebrow" id="specs-num"></p>
+              <h2 class="section-title section-title--sm" id="specs-title"></h2>
+            </div>
+            <table class="specs-table" id="specs-table">
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- FINALE + FOOTER (160vh total) -->
+      <section id="chapter-finale" class="chapter chapter--finale" data-act="6">
+        <div class="finale-wrap">
+          <div class="finale-grid">
+            <div class="finale-copy">
+              <p class="eyebrow" id="finale-eyebrow"></p>
+              <h2 class="display-title display-title--night" id="finale-title"></h2>
+
+              <form class="notify-form" id="notify-form">
+                <input
+                  type="email"
+                  id="notify-email"
+                  required
+                  autocomplete="email"
+                />
+                <button class="btn btn--ink" id="notify-submit" type="submit"></button>
+              </form>
+              <p class="notify-status" id="notify-status" hidden></p>
+            </div>
+
+            <div class="product-card product-card--night product-card--finale" id="night-card">
+              <div class="product-card__head">
+                <div>
+                  <h3 class="product-card__title" id="night-card-name"></h3>
+                  <div class="product-card__colour" id="night-color-label"></div>
+                </div>
+                <span class="pill" id="night-size-pill"></span>
+              </div>
+
+              <div class="product-card__dock" id="night-card-slot" aria-label="3D basketball night preview"></div>
+
+              <div class="product-card__swatches">
+                <div class="swatch-row" id="night-swatches" role="group" aria-label="Night colourway swatches"></div>
+              </div>
+
+              <button class="btn btn--cta" id="finale-add-btn" type="button"></button>
+              <p class="finale-credit" id="finale-credit"></p>
+            </div>
+          </div>
+        </div>
+
+        <footer class="site-footer" id="site-footer">
+          <div class="footer-brand">
+            <span class="brand__sig" id="footer-brand-sig"></span>
+            <span class="footer-sub" id="footer-brand-sub"></span>
+          </div>
+          <nav class="footer-nav" id="footer-nav" aria-label="Footer navigation"></nav>
+          <p class="footer-legal" id="footer-legal"></p>
+        </footer>
+      </section>
+    </main>
+
+    <!-- Demo Bag Toast -->
+    <div id="demo-toast" class="demo-toast" role="status" aria-live="polite" hidden></div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
